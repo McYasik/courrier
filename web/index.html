@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Courrier</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="barre">
+    <p class="marque"><span class="sceau" aria-hidden="true">@</span> Courrier</p>
+    <!-- La recherche s'applique à la vue ouverte : mails, conversations ou pièces jointes. -->
+    <form class="recherche" role="search" id="form-recherche">
+      <label class="vc" for="q">Rechercher</label>
+      <input type="search" id="q" name="q" autocomplete="off" placeholder="Objet, personne, texte, fichier" aria-describedby="q-aide">
+      <span id="q-aide" class="vc">Cherche dans tous les dossiers : objet, personnes, texte et noms de fichiers.</span>
+      <button type="submit" class="bouton">Chercher</button>
+    </form>
+    <nav aria-label="Vues" class="vues">
+      <a href="#/dossiers" data-vue="dossiers">Dossiers</a>
+      <a href="#/conversations" data-vue="conversations">Conversations</a>
+      <a href="#/pieces-jointes" data-vue="pieces-jointes">Pièces jointes</a>
+    </nav>
+    <div class="outils">
+      <button type="button" class="bouton" id="ouvrir-import">Importer</button>
+      <button type="button" class="bouton discret" id="ouvrir-reglages">Réglages</button>
+    </div>
+  </header>
+
+  <main id="contenu" tabindex="-1"></main>
+
+  <!-- Messages d'état (déplacement, import…) : région permanente, annoncée sans prendre le focus. -->
+  <div class="annonces" role="region" aria-label="Notifications">
+    <div id="toasts"></div>
+    <p class="vc" id="direct" aria-live="polite"></p>
+  </div>
+
+  <dialog id="dlg-deplacer" aria-labelledby="dlg-deplacer-titre" aria-describedby="dlg-deplacer-quoi">
+    <form method="dialog" class="dialogue">
+      <h2 id="dlg-deplacer-titre">Déplacer vers un dossier</h2>
+      <p id="dlg-deplacer-quoi" class="discret"></p>
+      <label for="deplacer-filtre">Filtrer les dossiers</label>
+      <input type="search" id="deplacer-filtre" autocomplete="off">
+      <fieldset aria-describedby="deplacer-erreur">
+        <legend class="vc">Dossier de destination</legend>
+        <div id="deplacer-liste" class="choix-dossiers"></div>
+      </fieldset>
+      <p id="deplacer-erreur" class="erreur"></p>
+      <details id="deplacer-creer">
+        <summary>Ou créer un nouveau dossier</summary>
+        <label for="deplacer-nouveau">Nom du nouveau dossier (créé à la racine)</label>
+        <input type="text" id="deplacer-nouveau" autocomplete="off">
+      </details>
+      <div class="actions">
+        <button type="button" data-fermer class="bouton discret">Annuler</button>
+        <button value="ok" class="bouton plein">Déplacer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-dossier" aria-labelledby="dlg-dossier-titre">
+    <form method="dialog" class="dialogue">
+      <h2 id="dlg-dossier-titre">Dossier</h2>
+      <label for="dossier-nom">Nom (obligatoire)</label>
+      <input type="text" id="dossier-nom" required autocomplete="off" aria-describedby="dossier-erreur">
+      <label for="dossier-parent">Ranger dans</label>
+      <select id="dossier-parent"></select>
+      <p id="dossier-erreur" class="erreur"></p>
+      <div class="actions">
+        <button type="button" id="dossier-supprimer" class="bouton danger">Supprimer le dossier</button>
+        <button type="button" data-fermer class="bouton discret">Annuler</button>
+        <button value="ok" class="bouton plein">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-confirmer" aria-labelledby="dlg-confirmer-titre" aria-describedby="dlg-confirmer-texte">
+    <form method="dialog" class="dialogue">
+      <h2 id="dlg-confirmer-titre"></h2>
+      <p id="dlg-confirmer-texte"></p>
+      <div class="actions">
+        <button type="button" data-fermer class="bouton" autofocus>Annuler</button>
+        <button value="ok" class="bouton danger" id="dlg-confirmer-ok"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-import" aria-labelledby="dlg-import-titre">
+    <form method="dialog" class="dialogue" id="form-import">
+      <h2 id="dlg-import-titre">Importer des mails</h2>
+      <p class="discret">Un fichier .eml, un zip d'export ou un dossier entier (parcouru avec ses sous-dossiers).
+        Les mails déjà présents sont ignorés : relancer un import ne crée pas de doublon.</p>
+      <label for="import-chemin">Chemin sur cet ordinateur (obligatoire)</label>
+      <input type="text" id="import-chemin" required autocomplete="off" spellcheck="false"
+             aria-describedby="import-aide import-erreur" placeholder="/home/…/Téléchargements">
+      <p id="import-aide" class="aide">Exemple : le dossier où sont rangés les zips téléchargés depuis Outlook.</p>
+      <label for="import-dossier">Ranger dans</label>
+      <select id="import-dossier"></select>
+      <p id="import-erreur" class="erreur"></p>
+      <!-- Avancement visible mais non annoncé en continu ; seuls le début et la fin passent par #direct. -->
+      <div id="import-etat" class="etat-import"></div>
+      <div class="actions">
+        <button type="button" data-fermer class="bouton discret">Fermer</button>
+        <button value="ok" class="bouton plein" id="import-lancer">Importer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-reglages" aria-labelledby="dlg-reglages-titre">
+    <form method="dialog" class="dialogue">
+      <h2 id="dlg-reglages-titre">Réglages</h2>
+      <label for="reglages-moi">Mes adresses</label>
+      <textarea id="reglages-moi" rows="3" aria-describedby="reglages-aide" spellcheck="false"></textarea>
+      <p id="reglages-aide" class="aide">Une adresse par ligne. Elles marquent vos envois (« Moi ») dans les listes et les conversations.</p>
+      <h3>Raccourcis clavier</h3>
+      <dl class="infos">
+        <dt>Flèches haut et bas</dt><dd>passer d'un mail à l'autre dans la liste</dd>
+        <dt>Suppr</dt><dd>mettre le mail sous le focus à la corbeille</dd>
+        <dt>Ctrl+Z</dt><dd>annuler le dernier rangement (déplacement, archivage, corbeille)</dd>
+      </dl>
+      <h3>Magasin</h3>
+      <dl id="reglages-stats" class="infos"></dl>
+      <div class="actions">
+        <button type="button" data-fermer class="bouton discret">Annuler</button>
+        <button value="ok" class="bouton plein">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

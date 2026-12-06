@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+
+# Réglages de l IDE et config Claude locale : jamais dans un dépôt public.
+/.idea/
+/.claude/
